@@ -1,0 +1,1965 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>麥當勞算錢神器｜台灣 2026 菜單價格計算機</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            mcRed: '#DA291C',
+            mcRedDark: '#B31F14',
+            mcGold: '#FFC72C',
+            mcGoldDark: '#E5AA00',
+            mcCream: '#FFFDF7',
+            mcInk: '#1F1A17',
+          },
+          fontFamily: {
+            sans: ['Inter', '"Noto Sans TC"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          boxShadow: {
+            card: '0 4px 16px -4px rgba(31, 26, 23, 0.08), 0 2px 6px -2px rgba(31, 26, 23, 0.04)',
+            cardHover: '0 10px 24px -6px rgba(218, 41, 28, 0.16), 0 4px 10px -4px rgba(31, 26, 23, 0.06)',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #FFFDF7;
+      color: #1F1A17;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in {
+      animation: fadeSlideUp 0.22s ease-out both;
+    }
+    @keyframes spinOnce {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-once {
+      animation: spinOnce 0.55s ease-in-out;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-mcRed text-white shadow-md">
+    <div class="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
+      <button id="btn-home" type="button" class="flex items-center gap-2.5 text-left group focus:outline-none">
+        <span class="w-9 h-9 rounded-xl bg-mcGold text-mcRed font-black text-xl flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">M</span>
+        <div class="leading-tight">
+          <div class="font-black text-base sm:text-lg tracking-tight">麥當勞算錢神器</div>
+          <div class="text-[11px] text-yellow-100/90 font-medium hidden sm:block">台灣 2026 參考價｜主餐・配餐・飲料一鍵算</div>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-switch-mode" type="button" class="hidden text-xs sm:text-sm font-bold bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-full transition-colors">
+          換時段
+        </button>
+        <button id="btn-open-cart" type="button" class="relative flex items-center gap-1.5 bg-mcGold hover:bg-yellow-300 text-mcInk font-extrabold text-xs sm:text-sm px-3.5 py-1.5 rounded-full shadow-sm transition-all active:scale-95">
+          <span>點餐籃</span>
+          <span id="cart-count-badge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-mcRed text-white text-xs font-black">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Stepper Bar (Shown during Steps 1-4) -->
+  <div id="stepper-container" class="hidden sticky top-14 z-20 bg-white/95 backdrop-blur border-b border-amber-100 shadow-sm">
+    <div class="max-w-3xl mx-auto px-3 sm:px-4 py-2.5">
+      <div class="flex items-center justify-between gap-1 sm:gap-2">
+        <div id="stepper-buttons" class="flex items-center gap-1 sm:gap-1.5 flex-1 overflow-x-auto no-scrollbar"></div>
+        <div id="live-price-pill" class="shrink-0 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1 text-right">
+          <div class="text-[10px] text-amber-800 font-bold leading-none">目前試算</div>
+          <div id="live-price-value" class="text-sm sm:text-base font-black text-mcRed leading-tight">NT$0</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main id="app-main" class="flex-1 max-w-3xl w-full mx-auto px-4 py-5 pb-24"></main>
+
+  <!-- Floating Bottom Cart Summary Bar -->
+  <div id="floating-cart-bar" class="hidden fixed bottom-3 left-0 right-0 z-20 px-4 pointer-events-none">
+    <div class="max-w-3xl mx-auto">
+      <button id="btn-floating-cart" type="button" class="pointer-events-auto w-full bg-mcInk hover:bg-neutral-800 text-white rounded-2xl px-4 py-3 shadow-xl flex items-center justify-between gap-3 transition-transform active:scale-[0.99]">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-full bg-mcGold text-mcInk font-black text-xs flex items-center justify-center" id="floating-cart-qty">0</span>
+          <span class="font-bold text-sm sm:text-base">查看點餐籃 / 分人結帳截圖</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-neutral-300">總計</span>
+          <span id="floating-cart-total" class="text-lg font-black text-mcGold">NT$0</span>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <!-- Cart Slide-Over Modal -->
+  <div id="cart-modal" class="hidden fixed inset-0 z-40">
+    <div id="cart-backdrop" class="absolute inset-0 bg-black/50 backdrop-blur-[2px]"></div>
+    <div id="cart-panel" class="absolute inset-y-0 right-0 w-full max-w-lg bg-mcCream shadow-2xl flex flex-col animate-in">
+      <div class="bg-mcRed text-white px-5 py-3.5 flex items-center justify-between">
+        <div>
+          <h2 class="font-black text-lg">點餐籃與分人結帳</h2>
+          <p class="text-xs text-yellow-100">切換「結帳截圖模式」一次看清大家各自金額</p>
+        </div>
+        <button id="btn-close-cart" type="button" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center font-bold text-lg" aria-label="關閉點餐籃">✕</button>
+      </div>
+
+      <!-- Cart Mode Tabs -->
+      <div class="bg-white border-b border-amber-100 px-4 py-2.5 grid grid-cols-2 gap-2">
+        <button id="tab-cart-edit" type="button" class="py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-colors bg-mcInk text-white">
+          🛍️ 編輯餐點明細
+        </button>
+        <button id="tab-cart-screenshot" type="button" class="py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-colors bg-amber-50 text-amber-950 hover:bg-amber-100">
+          📸 結帳截圖模式（分人）
+        </button>
+      </div>
+
+      <div id="cart-items-list" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+
+      <div class="bg-white border-t border-amber-100 p-4 space-y-3">
+        <div class="flex items-baseline justify-between">
+          <span class="text-sm font-bold text-neutral-600">全部餐點合計</span>
+          <span id="cart-modal-total" class="text-2xl font-black text-mcRed">NT$0</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="btn-copy-cart" type="button" class="bg-mcGold hover:bg-mcGoldDark text-mcInk font-extrabold py-3 px-4 rounded-xl shadow-sm transition-colors text-sm">
+            📋 複製分人對帳單
+          </button>
+          <button id="btn-clear-cart" type="button" class="bg-neutral-100 hover:bg-neutral-200 text-neutral-700 font-bold py-3 px-4 rounded-xl transition-colors text-sm">
+            🗑️ 清空點餐籃
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Clean Screenshot Modal -->
+  <div id="screenshot-fullscreen-modal" class="hidden fixed inset-0 z-50 bg-neutral-900/90 backdrop-blur-sm overflow-y-auto p-4 sm:p-6">
+    <div class="max-w-md mx-auto space-y-3">
+      <div class="flex items-center justify-between text-white">
+        <span class="text-xs sm:text-sm font-bold text-yellow-200">📸 直接截圖此畫面傳給大家對帳</span>
+        <button id="btn-close-screenshot" type="button" class="bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-3.5 py-1.5 rounded-full">
+          ✕ 關閉預覽
+        </button>
+      </div>
+      <div id="screenshot-fullscreen-card"></div>
+    </div>
+  </div>
+
+  <!-- Menu Update & Price Manager Modal -->
+  <div id="update-modal" class="hidden fixed inset-0 z-40">
+    <div id="update-backdrop" class="absolute inset-0 bg-black/50 backdrop-blur-[2px]"></div>
+    <div class="absolute inset-x-0 bottom-0 sm:inset-y-6 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 w-full sm:max-w-xl max-h-[90vh] bg-mcCream sm:rounded-3xl rounded-t-3xl shadow-2xl flex flex-col overflow-hidden animate-in">
+      <div class="bg-mcInk text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h2 class="font-black text-lg">🔄 菜單更新與價格校正</h2>
+          <p id="update-modal-subtitle" class="text-xs text-neutral-300">自動檢查期間限定到期日，亦可微調門市價差</p>
+        </div>
+        <button id="btn-close-update" type="button" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center font-bold text-lg" aria-label="關閉更新視窗">✕</button>
+      </div>
+
+      <div id="update-modal-body" class="flex-1 overflow-y-auto p-4 space-y-4"></div>
+
+      <div class="bg-white border-t border-amber-100 p-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button id="btn-export-prices" type="button" class="text-xs font-bold bg-neutral-100 hover:bg-neutral-200 text-neutral-700 px-3 py-2 rounded-xl">
+            匯出價目 JSON
+          </button>
+          <label class="text-xs font-bold bg-neutral-100 hover:bg-neutral-200 text-neutral-700 px-3 py-2 rounded-xl cursor-pointer">
+            匯入 JSON
+            <input id="input-import-prices" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+        <button id="btn-reset-prices" type="button" class="text-xs font-bold text-mcRed hover:bg-red-50 px-3 py-2 rounded-xl border border-red-200">
+          恢復 2026 預設價
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-mcInk text-white text-sm font-bold px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap"></div>
+
+  <!-- Footer -->
+  <footer class="mt-auto border-t border-amber-100 bg-white/70 py-4 px-4 text-center text-xs text-neutral-500">
+    <div class="max-w-3xl mx-auto">
+      內建 2026 年台灣麥當勞門市參考價（含 2026/5/27 配餐調整與早餐雙層麥香魚長期供應），實際售價以各門市與麥當勞 APP 為準。
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. Grounded 2026 Taiwan McDonald's Menu Dataset (Default)
+    // =========================================================================
+    const DATA_VERSION_LABEL = '2026/11 台灣門市參考價';
+
+    const CAMPAIGNS = [
+      { id: 'avo_mcmuffin', name: '酪梨醬滿福系列（早餐限定）', start: '2026-11-04', end: '2026-12-15' },
+      { id: 'truffle_black', name: '松露黑堡與黑系列甜點（正餐限定）', start: '2026-10-21', end: '2026-11-24' },
+    ];
+
+    const DEFAULT_BREAKFAST_MAINS = [
+      // 滿福堡系列
+      { id: 'b_sausage_egg', name: '豬肉滿福堡加蛋', price: 60, cat: '滿福堡', icon: '🍔', popular: true },
+      { id: 'b_sausage', name: '豬肉滿福堡', price: 50, cat: '滿福堡', icon: '🍔' },
+      { id: 'b_mega_sausage', name: '無敵豬肉滿福堡加蛋', price: 80, cat: '滿福堡', icon: '🍔', popular: true },
+      { id: 'b_mcmuffin', name: '滿福堡', price: 52, cat: '滿福堡', icon: '🍔' },
+      { id: 'b_veggie_mcmuffin', name: '青蔬滿福堡', price: 60, cat: '滿福堡', icon: '🥬' },
+      // 期間限定：酪梨醬滿福系列 (2026/11/4–2026/12/15)
+      { id: 'b_avo_mega', name: '酪梨醬無敵豬肉滿福堡加蛋', price: 105, cat: '期間限定', icon: '🥑', badge: '限定', campaignId: 'avo_mcmuffin' },
+      { id: 'b_avo_sausage_egg', name: '酪梨醬豬肉滿福堡加蛋', price: 85, cat: '期間限定', icon: '🥑', badge: '限定', campaignId: 'avo_mcmuffin' },
+      { id: 'b_avo_sausage', name: '酪梨醬豬肉滿福堡', price: 75, cat: '期間限定', icon: '🥑', badge: '限定', campaignId: 'avo_mcmuffin' },
+      { id: 'b_avo_mcmuffin', name: '酪梨醬滿福堡', price: 77, cat: '期間限定', icon: '🥑', badge: '限定', campaignId: 'avo_mcmuffin' },
+      { id: 'b_avo_veggie', name: '酪梨醬青蔬滿福堡', price: 85, cat: '期間限定', icon: '🥑', badge: '限定', campaignId: 'avo_mcmuffin' },
+      // 蛋堡與焙果
+      { id: 'b_pork_egg', name: '豬肉蛋堡', price: 64, cat: '蛋堡與焙果', icon: '🍳' },
+      { id: 'b_ham_egg', name: '火腿蛋堡', price: 52, cat: '蛋堡與焙果', icon: '🍳' },
+      { id: 'b_cheese_egg', name: '吉事蛋堡', price: 34, cat: '蛋堡與焙果', icon: '🧀', popular: true },
+      { id: 'b_mushroom_bagel', name: '蕈菇嫩蛋焙果堡', price: 91, cat: '蛋堡與焙果', icon: '🥯' },
+      { id: 'b_tomato_bagel', name: '番茄嫩蛋焙果堡', price: 71, cat: '蛋堡與焙果', icon: '🥯' },
+      { id: 'b_plain_bagel', name: '現烤焙果', price: 57, cat: '蛋堡與焙果', icon: '🥯' },
+      // 鬆餅與經典（含官方早餐常駐 雙層麥香魚、麥香鷄）
+      { id: 'b_big_breakfast', name: '鷄塊鬆餅大早餐', price: 111, cat: '鬆餅與經典', icon: '🥞', popular: true },
+      { id: 'b_pork_hotcakes', name: '豬肉鬆餅', price: 71, cat: '鬆餅與經典', icon: '🥞' },
+      { id: 'b_hotcakes', name: '鬆餅（3片）', price: 57, cat: '鬆餅與經典', icon: '🥞' },
+      { id: 'b_fish', name: '麥香魚', price: 52, cat: '鬆餅與經典', icon: '🐟' },
+      { id: 'b_dbl_fish', name: '雙層麥香魚', price: 92, cat: '鬆餅與經典', icon: '🐟', popular: true },
+      { id: 'b_mcchicken', name: '麥香鷄', price: 48, cat: '鬆餅與經典', icon: '🍗' },
+      { id: 'b_nugget6', name: '麥克鷄塊（6塊）', price: 68, cat: '鬆餅與經典', icon: '🍗' },
+      { id: 'b_nugget10', name: '麥克鷄塊（10塊）', price: 109, cat: '鬆餅與經典', icon: '🍗' },
+    ];
+
+    const DEFAULT_REGULAR_MAINS = [
+      // 經典牛肉
+      { id: 'r_bigmac', name: '大麥克', price: 78, cat: '經典牛肉', icon: '🍔', popular: true },
+      { id: 'r_dbl_cheese', name: '雙層牛肉吉事堡', price: 72, cat: '經典牛肉', icon: '🍔', popular: true },
+      { id: 'r_qpc', name: '四盎司牛肉堡', price: 92, cat: '經典牛肉', icon: '🍔' },
+      { id: 'r_dbl_qpc', name: '雙層四盎司牛肉堡', price: 132, cat: '經典牛肉', icon: '🍔' },
+      { id: 'r_spicy_qpc', name: '辣味四盎司牛肉堡', price: 92, cat: '經典牛肉', icon: '🌶️' },
+      { id: 'r_spicy_dbl_qpc', name: '辣味雙層四盎司牛肉堡', price: 132, cat: '經典牛肉', icon: '🌶️' },
+      // 鷄肉與海鮮
+      { id: 'r_mcchicken', name: '麥香鷄', price: 48, cat: '鷄肉與海鮮', icon: '🍗', popular: true },
+      { id: 'r_spicy_chicken', name: '勁辣鷄腿堡', price: 78, cat: '鷄肉與海鮮', icon: '🌶️', popular: true },
+      { id: 'r_teriyaki_chicken', name: '炭燒醬烤鷄腿堡', price: 99, cat: '鷄肉與海鮮', icon: '🍗' },
+      { id: 'r_smoked_crispy', name: '煙燻勁脆鷄腿堡', price: 99, cat: '鷄肉與海鮮', icon: '🍗' },
+      { id: 'r_cajun_crispy', name: '肯瓊勁脆鷄腿堡', price: 99, cat: '鷄肉與海鮮', icon: '🌶️' },
+      { id: 'r_mccrispy2', name: '麥脆鷄腿（2塊）', price: 126, cat: '鷄肉與海鮮', icon: '🍗', popular: true },
+      { id: 'r_nugget6', name: '麥克鷄塊（6塊）', price: 68, cat: '鷄肉與海鮮', icon: '🍗', popular: true },
+      { id: 'r_nugget10', name: '麥克鷄塊（10塊）', price: 109, cat: '鷄肉與海鮮', icon: '🍗' },
+      { id: 'r_fish', name: '麥香魚', price: 52, cat: '鷄肉與海鮮', icon: '🐟' },
+      { id: 'r_dbl_fish', name: '雙層麥香魚', price: 92, cat: '鷄肉與海鮮', icon: '🐟', popular: true },
+      // 極選系列
+      { id: 'r_blt_angus', name: 'BLT 安格斯牛肉堡', price: 122, cat: '極選系列', icon: '🥩' },
+      { id: 'r_mush_angus', name: '蕈菇安格斯牛肉堡', price: 132, cat: '極選系列', icon: '🥩' },
+      { id: 'r_blt_chicken', name: 'BLT 香烙烤鷄腿堡', price: 129, cat: '極選系列', icon: '🍗' },
+      { id: 'r_quinoa_chicken', name: '藜麥香烙烤鷄沙拉', price: 159, cat: '極選系列', icon: '🥗' },
+      // 期間限定：松露黑堡系列 (2026/10/21–2026/11/24)
+      { id: 'r_truffle_hash_beef', name: '金薯松露安格斯牛肉黑堡', price: 119, cat: '期間限定', icon: '🖤', badge: '限定', campaignId: 'truffle_black' },
+      { id: 'r_truffle_hash_chk', name: '金薯松露脆鷄腿黑堡', price: 119, cat: '期間限定', icon: '🖤', badge: '限定', campaignId: 'truffle_black' },
+      { id: 'r_truffle_beef', name: '松露安格斯牛肉黑堡', price: 109, cat: '期間限定', icon: '🖤', badge: '限定', campaignId: 'truffle_black' },
+      { id: 'r_truffle_chk', name: '松露脆鷄腿黑堡', price: 109, cat: '期間限定', icon: '🖤', badge: '限定', campaignId: 'truffle_black' },
+      { id: 'r_truffle_salad', name: '藜麥黑脆鷄沙拉', price: 149, cat: '期間限定', icon: '🥗', badge: '限定', campaignId: 'truffle_black' },
+    ];
+
+    const DEFAULT_BREAKFAST_SIDES = [
+      { id: 'brk_b', code: 'B', name: '薯餅配餐', desc: '金黃薯餅 ＋ $38 冷/熱飲', addPrice: 45, icon: '🥔', badge: '最熱門' },
+      { id: 'brk_a', code: 'A', name: '鷄塊配餐', desc: '4塊麥克鷄塊 ＋ $38 冷/熱飲', addPrice: 65, icon: '🍗' },
+      { id: 'brk_c', code: 'C', name: '美式咖啡配餐', desc: '經典美式咖啡（冰/熱・中）', addPrice: 35, icon: '☕', isCoffeeCombo: true },
+      { id: 'brk_d', code: 'D', name: '指定飲料配餐', desc: '$38 冷/熱飲（可補差額升級）', addPrice: 25, icon: '🥤' },
+      { id: 'single', code: '單', name: '只要單點主餐', desc: '不搭配餐（下一步仍可選購單點飲料）', addPrice: 0, icon: '🧾', isSingle: true },
+    ];
+
+    const DEFAULT_REGULAR_SIDES = [
+      { id: 'reg_a', code: 'A', name: '經典配餐', desc: '中薯 ＋ $38 冷/熱飲', addPrice: 70, icon: '🍟', badge: '最經典', canUpgradeFries: true },
+      { id: 'reg_b', code: 'B', name: '清爽配餐', desc: '四季沙拉 ＋ $38 冷/熱飲', addPrice: 80, icon: '🥗' },
+      { id: 'reg_c', code: 'C', name: '勁脆配餐', desc: '麥脆鷄腿 1 塊 ＋ $38 冷/熱飲', addPrice: 94, icon: '🍗' },
+      { id: 'reg_d', code: 'D', name: '炫冰配餐', desc: 'OREO 冰炫風 ＋ 小薯 ＋ $38 冷/熱飲', addPrice: 109, icon: '🍦' },
+      { id: 'reg_e', code: 'E', name: '豪吃配餐', desc: '6塊麥克鷄塊 ＋ 小薯 ＋ $38 冷/熱飲', addPrice: 109, icon: '🤩', badge: '超飽足' },
+      { id: 'single', code: '單', name: '只要單點主餐', desc: '不搭配餐（下一步仍可選購單點飲料）', addPrice: 0, icon: '🧾', isSingle: true },
+    ];
+
+    const DEFAULT_DRINKS = [
+      { id: 'd_coke', name: '可口可樂（中）', singlePrice: 38, cat: '免加價', icon: '🥤' },
+      { id: 'd_coke_zero', name: '可口可樂 zero（中）', singlePrice: 38, cat: '免加價', icon: '🥤' },
+      { id: 'd_sprite', name: '雪碧（中）', singlePrice: 38, cat: '免加價', icon: '🥤' },
+      { id: 'd_lemon_tea', name: '檸檬風味紅茶（冰・中）', singlePrice: 38, cat: '免加價', icon: '🍋' },
+      { id: 'd_hot_tea', name: '熱紅茶（中）', singlePrice: 38, cat: '免加價', icon: '🫖' },
+      { id: 'd_milk', name: '鮮乳（盒裝）', singlePrice: 33, cat: '免加價', icon: '🥛', note: '低於$38不退差額' },
+      { id: 'd_unsweet_black', name: '無糖紅茶（冰・中）', singlePrice: 43, cat: '茶飲與奶茶', icon: '🧋' },
+      { id: 'd_unsweet_green', name: '無糖綠茶（冰・中）', singlePrice: 43, cat: '茶飲與奶茶', icon: '🍵' },
+      { id: 'd_iced_milk_tea', name: '冰奶茶（大）', singlePrice: 51, cat: '茶飲與奶茶', icon: '🧋' },
+      { id: 'd_hot_milk_tea', name: '熱奶茶（中）', singlePrice: 51, cat: '茶飲與奶茶', icon: '☕' },
+      { id: 'd_honey_tea', name: '冰蜂蜜紅茶（大）', singlePrice: 56, cat: '茶飲與奶茶', icon: '🍯' },
+      { id: 'd_iced_honey_milk', name: '冰蜂蜜奶茶（大）', singlePrice: 66, cat: '茶飲與奶茶', icon: '🍯' },
+      { id: 'd_hot_honey_milk', name: '熱蜂蜜奶茶（中）', singlePrice: 66, cat: '茶飲與奶茶', icon: '🍯' },
+      { id: 'd_caramel_milk', name: '焦糖冰奶茶（大）', singlePrice: 68, cat: '茶飲與奶茶', icon: '🍮' },
+      { id: 'd_americano_hot', name: '經典美式咖啡（熱・中）', singlePrice: 50, comboPromoAdd: 10, coffeeComboAdd: 0, cat: 'McCafé 咖啡', icon: '☕', promoTag: '套餐優惠' },
+      { id: 'd_americano_ice', name: '經典美式咖啡（冰・中）', singlePrice: 50, comboPromoAdd: 10, coffeeComboAdd: 0, cat: 'McCafé 咖啡', icon: '🧊', promoTag: '套餐優惠' },
+      { id: 'd_gold_amer_m', name: '金選美式咖啡（冰/熱・中）', singlePrice: 60, comboPromoAdd: 20, coffeeComboAdd: 10, cat: 'McCafé 咖啡', icon: '☕', promoTag: '套餐優惠' },
+      { id: 'd_gold_amer_l', name: '金選美式咖啡（冰・大）', singlePrice: 70, comboPromoAdd: 30, coffeeComboAdd: 20, cat: 'McCafé 咖啡', icon: '🧊', promoTag: '套餐優惠' },
+      { id: 'd_latte_m', name: '經典那堤（冰/熱・中）', singlePrice: 77, cat: 'McCafé 咖啡', icon: '🥛' },
+      { id: 'd_cappuccino', name: '經典卡布奇諾（熱・中）', singlePrice: 80, cat: 'McCafé 咖啡', icon: '☕' },
+      { id: 'd_latte_l', name: '經典那堤（冰/熱・大）', singlePrice: 92, cat: 'McCafé 咖啡', icon: '🥛' },
+      { id: 'd_corn_s', name: '玉米湯（小）', singlePrice: 48, cat: '果汁與濃湯', icon: '🌽' },
+      { id: 'd_corn_l', name: '玉米湯（大）', singlePrice: 58, cat: '果汁與濃湯', icon: '🌽' },
+      { id: 'd_oj', name: '台灣鮮榨柳丁汁（瓶裝）', singlePrice: 68, cat: '果汁與濃湯', icon: '🍊' },
+    ];
+
+    const DEFAULT_BREAKFAST_EXTRAS = [
+      { id: 'x_hashbrown', name: '薯餅', price: 37, icon: '🥔' },
+      { id: 'x_applepie', name: '蘋果派', price: 40, icon: '🥧' },
+      { id: 'x_nug4', name: '4塊麥克鷄塊', price: 48, icon: '🍗' },
+      { id: 'x_corn_s', name: '玉米湯（小）', price: 48, icon: '🌽' },
+      { id: 'x_cone', name: '蛋捲冰淇淋', price: 18, icon: '🍦' },
+    ];
+
+    const DEFAULT_REGULAR_EXTRAS = [
+      { id: 'x_fries_s', name: '小薯', price: 40, icon: '🍟' },
+      { id: 'x_fries_m', name: '中薯', price: 50, icon: '🍟' },
+      { id: 'x_fries_l', name: '大薯', price: 66, icon: '🍟' },
+      { id: 'x_nug4', name: '4塊麥克鷄塊', price: 48, icon: '🍗' },
+      { id: 'x_wings', name: '勁辣香鷄翅（2塊）', price: 49, icon: '🌶️' },
+      { id: 'x_applepie', name: '蘋果派', price: 40, icon: '🥧' },
+      { id: 'x_mcflurry', name: 'OREO 冰炫風', price: 59, icon: '🍦' },
+      { id: 'x_cone', name: '蛋捲冰淇淋', price: 18, icon: '🍦' },
+      { id: 'x_choco_pie', name: '巧克力三角派（限定）', price: 50, icon: '🍫', campaignId: 'truffle_black' },
+      { id: 'x_bf_flurry', name: '黑森林冰炫風（限定）', price: 69, icon: '🍒', campaignId: 'truffle_black' },
+    ];
+
+    // =========================================================================
+    // 2. App State & Persistence
+    // =========================================================================
+    const state = {
+      mode: null,
+      step: 0,
+      mainCategoryFilter: '全部',
+      searchQuery: '',
+      selectedMain: null,
+      selectedSide: null,
+      upgradeLargeFries: false,
+      selectedDrink: null,
+      drinkCategoryFilter: '全部',
+      ecoCup: false,
+      extraSnacks: {},
+      personName: '',
+      cart: [],
+      cartOpen: false,
+      cartTab: 'edit', // 'edit' | 'screenshot'
+      screenshotFullscreen: false,
+      updateModalOpen: false,
+      updateSearch: '',
+      hideExpiredCampaigns: true,
+      lastCheckedAt: null,
+      priceOverrides: {}, // { [itemId]: number }
+    };
+
+    try {
+      const savedCart = localStorage.getItem('mcd_calc_cart_v1');
+      if (savedCart) {
+        const parsed = JSON.parse(savedCart);
+        if (Array.isArray(parsed)) state.cart = parsed;
+      }
+      const savedOverrides = localStorage.getItem('mcd_calc_price_overrides_v1');
+      if (savedOverrides) {
+        const parsed = JSON.parse(savedOverrides);
+        if (parsed && typeof parsed === 'object') state.priceOverrides = parsed;
+      }
+      const savedMeta = localStorage.getItem('mcd_calc_meta_v1');
+      if (savedMeta) {
+        const parsed = JSON.parse(savedMeta);
+        if (parsed && typeof parsed === 'object') {
+          if (typeof parsed.hideExpiredCampaigns === 'boolean') state.hideExpiredCampaigns = parsed.hideExpiredCampaigns;
+          if (parsed.lastCheckedAt) state.lastCheckedAt = parsed.lastCheckedAt;
+        }
+      }
+    } catch (e) {
+      // Ignore storage errors
+    }
+
+    function saveCart() {
+      try {
+        localStorage.setItem('mcd_calc_cart_v1', JSON.stringify(state.cart));
+      } catch (e) {}
+    }
+
+    function saveOverridesAndMeta() {
+      try {
+        localStorage.setItem('mcd_calc_price_overrides_v1', JSON.stringify(state.priceOverrides));
+        localStorage.setItem('mcd_calc_meta_v1', JSON.stringify({
+          hideExpiredCampaigns: state.hideExpiredCampaigns,
+          lastCheckedAt: state.lastCheckedAt,
+        }));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 3. Campaign Expiry & Live Price Accessors
+    // =========================================================================
+    function getTodayDateStr() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getCampaignStatus(campaign) {
+      const today = new Date(getTodayDateStr() + 'T00:00:00');
+      const end = new Date(campaign.end + 'T23:59:59');
+      const diffDays = Math.ceil((end.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+      if (diffDays <= 0) {
+        return { expired: true, label: `已於 ${campaign.end} 結束`, daysLeft: 0 };
+      }
+      return { expired: false, label: `供應至 ${campaign.end}（剩 ${diffDays} 天）`, daysLeft: diffDays };
+    }
+
+    function isCampaignExpired(campaignId) {
+      if (!campaignId) return false;
+      const c = CAMPAIGNS.find((x) => x.id === campaignId);
+      if (!c) return false;
+      return getCampaignStatus(c).expired;
+    }
+
+    function getEffectiveBreakfastMains() {
+      return DEFAULT_BREAKFAST_MAINS
+        .filter((i) => !(state.hideExpiredCampaigns && isCampaignExpired(i.campaignId)))
+        .map((i) => ({ ...i, price: typeof state.priceOverrides[i.id] === 'number' ? state.priceOverrides[i.id] : i.price }));
+    }
+
+    function getEffectiveRegularMains() {
+      return DEFAULT_REGULAR_MAINS
+        .filter((i) => !(state.hideExpiredCampaigns && isCampaignExpired(i.campaignId)))
+        .map((i) => ({ ...i, price: typeof state.priceOverrides[i.id] === 'number' ? state.priceOverrides[i.id] : i.price }));
+    }
+
+    function getEffectiveBreakfastSides() {
+      return DEFAULT_BREAKFAST_SIDES.map((i) => ({
+        ...i,
+        addPrice: typeof state.priceOverrides[i.id] === 'number' ? state.priceOverrides[i.id] : i.addPrice,
+      }));
+    }
+
+    function getEffectiveRegularSides() {
+      return DEFAULT_REGULAR_SIDES.map((i) => ({
+        ...i,
+        addPrice: typeof state.priceOverrides[i.id] === 'number' ? state.priceOverrides[i.id] : i.addPrice,
+      }));
+    }
+
+    function getEffectiveDrinks() {
+      return DEFAULT_DRINKS.map((i) => ({
+        ...i,
+        singlePrice: typeof state.priceOverrides[i.id] === 'number' ? state.priceOverrides[i.id] : i.singlePrice,
+      }));
+    }
+
+    function getEffectiveExtras(mode) {
+      const src = mode === 'breakfast' ? DEFAULT_BREAKFAST_EXTRAS : DEFAULT_REGULAR_EXTRAS;
+      return src
+        .filter((i) => !(state.hideExpiredCampaigns && isCampaignExpired(i.campaignId)))
+        .map((i) => ({ ...i, price: typeof state.priceOverrides[i.id] === 'number' ? state.priceOverrides[i.id] : i.price }));
+    }
+
+    // =========================================================================
+    // 4. Pricing & Grouping Logic
+    // =========================================================================
+    function getDrinkDelta(drink, side) {
+      if (!drink) return 0;
+      if (!side || side.isSingle) return drink.singlePrice;
+      if (side.isCoffeeCombo) {
+        if (typeof drink.coffeeComboAdd === 'number') return drink.coffeeComboAdd;
+        return Math.max(0, drink.singlePrice - 50);
+      }
+      if (typeof drink.comboPromoAdd === 'number') return drink.comboPromoAdd;
+      return Math.max(0, drink.singlePrice - 38);
+    }
+
+    function getExtrasList() {
+      const pool = getEffectiveExtras(state.mode);
+      return Object.entries(state.extraSnacks)
+        .filter(([, qty]) => qty > 0)
+        .map(([id, qty]) => {
+          const item = pool.find((x) => x.id === id);
+          return item ? { ...item, qty } : null;
+        })
+        .filter(Boolean);
+    }
+
+    function calculateCurrentMeal() {
+      const mainPrice = state.selectedMain ? state.selectedMain.price : 0;
+      const sideBase = state.selectedSide ? state.selectedSide.addPrice : 0;
+      const friesUpgrade = state.selectedSide && state.selectedSide.canUpgradeFries && state.upgradeLargeFries ? 16 : 0;
+      const drinkDelta = state.selectedDrink ? getDrinkDelta(state.selectedDrink, state.selectedSide) : 0;
+      const ecoDiscount = state.ecoCup && state.selectedDrink ? -5 : 0;
+      const extras = getExtrasList();
+      const extrasTotal = extras.reduce((sum, x) => sum + x.price * x.qty, 0);
+      const total = mainPrice + sideBase + friesUpgrade + drinkDelta + ecoDiscount + extrasTotal;
+
+      return { mainPrice, sideBase, friesUpgrade, drinkDelta, ecoDiscount, extras, extrasTotal, total };
+    }
+
+    function getCartStats() {
+      const qty = state.cart.reduce((sum, item) => sum + item.qty, 0);
+      const total = state.cart.reduce((sum, item) => sum + item.unitTotal * item.qty, 0);
+      return { qty, total };
+    }
+
+    function getRecentNames() {
+      const names = [];
+      state.cart.forEach((item) => {
+        const n = (item.person || '').trim();
+        if (n && !names.includes(n)) names.push(n);
+      });
+      return names;
+    }
+
+    function getCartGroupedByPerson() {
+      const map = new Map();
+      state.cart.forEach((item) => {
+        const key = (item.person || '').trim() || '未填姓名';
+        if (!map.has(key)) {
+          map.set(key, { name: key, items: [], subtotal: 0, qty: 0 });
+        }
+        const group = map.get(key);
+        group.items.push(item);
+        group.subtotal += item.unitTotal * item.qty;
+        group.qty += item.qty;
+      });
+      return Array.from(map.values());
+    }
+
+    // =========================================================================
+    // 5. Helpers, Toast & Clipboard
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(
+          () => showToast('✅ 已複製明細到剪貼簿！'),
+          () => fallbackCopy(text)
+        );
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('✅ 已複製明細到剪貼簿！');
+      } catch (e) {
+        showToast('⚠️ 無法自動複製，請直接截圖使用');
+      }
+    }
+
+    function formatSingleMealText(mealObj) {
+      const modeLabel = mealObj.mode === 'breakfast' ? '早餐' : '超值全餐';
+      const who = (mealObj.person || '').trim();
+      const lines = [who ? `【麥當勞 ${modeLabel}｜${who}】` : `【麥當勞 ${modeLabel}】`];
+      lines.push(`・主餐：${mealObj.main.name} ($${mealObj.main.price})`);
+      lines.push(mealObj.side.isSingle ? `・配餐：單點主餐 ($0)` : `・配餐：${mealObj.side.code} ${mealObj.side.name} (+$${mealObj.side.addPrice})`);
+      if (mealObj.upgradeLargeFries) lines.push(`・升級：中薯換大薯 (+$16)`);
+      if (mealObj.drink) {
+        lines.push(`・飲料：${mealObj.drink.name} (+$${getDrinkDelta(mealObj.drink, mealObj.side)})`);
+      } else {
+        lines.push(`・飲料：不點飲料 ($0)`);
+      }
+      if (mealObj.ecoCup && mealObj.drink) lines.push(`・優惠：自備環保杯 (-$5)`);
+      if (mealObj.extras && mealObj.extras.length > 0) {
+        mealObj.extras.forEach((x) => lines.push(`・加購：${x.name} x${x.qty} (+$${x.price * x.qty})`));
+      }
+      lines.push(`👉 小計：NT$${mealObj.unitTotal}`);
+      return lines.join('\n');
+    }
+
+    function formatGroupedCartText() {
+      const groups = getCartGroupedByPerson();
+      const { qty, total } = getCartStats();
+      const today = getTodayDateStr().replace(/-/g, '/');
+      const lines = [`🍔 麥當勞團購對帳單（${today}｜共 ${groups.length} 人・${qty} 份）`, ''];
+      groups.forEach((g) => {
+        lines.push(`👤 ${g.name}：NT$${g.subtotal}`);
+        g.items.forEach((item) => {
+          const sideText = item.side.isSingle ? '單點' : `${item.side.code}${item.side.name}${item.upgradeLargeFries ? '(大薯)' : ''}`;
+          const drinkText = item.drink ? item.drink.name : '無飲料';
+          const ecoText = item.ecoCup && item.drink ? '(環保杯-$5)' : '';
+          const extraText = item.extras && item.extras.length > 0 ? `＋${item.extras.map((x) => `${x.name}×${x.qty}`).join('、')}` : '';
+          lines.push(`   ・${item.main.name}＋${sideText}＋${drinkText}${ecoText}${extraText}${item.qty > 1 ? ` ×${item.qty}` : ''} ($${item.unitTotal * item.qty})`);
+        });
+        lines.push('');
+      });
+      lines.push(`💰 全部總計：NT$${total}`);
+      return lines.join('\n');
+    }
+
+    function resetDraft(keepMode) {
+      if (!keepMode) {
+        state.mode = null;
+        state.step = 0;
+      } else {
+        state.step = 1;
+      }
+      state.mainCategoryFilter = '全部';
+      state.searchQuery = '';
+      state.selectedMain = null;
+      state.selectedSide = null;
+      state.upgradeLargeFries = false;
+      state.selectedDrink = null;
+      state.drinkCategoryFilter = '全部';
+      state.ecoCup = false;
+      state.extraSnacks = {};
+      state.personName = '';
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // 6. Render Functions
+    // =========================================================================
+    function renderAll() {
+      renderHeaderAndStepper();
+      renderMainView();
+      renderCartUI();
+      renderUpdateModal();
+      renderScreenshotFullscreen();
+    }
+
+    function renderHeaderAndStepper() {
+      const switchBtn = document.getElementById('btn-switch-mode');
+      const stepperContainer = document.getElementById('stepper-container');
+      const stepperButtons = document.getElementById('stepper-buttons');
+      const livePriceValue = document.getElementById('live-price-value');
+
+      if (state.step === 0 || !state.mode) {
+        switchBtn.classList.add('hidden');
+        stepperContainer.classList.add('hidden');
+        return;
+      }
+
+      switchBtn.classList.remove('hidden');
+      switchBtn.textContent = state.mode === 'breakfast' ? '☀️ 早餐｜換時段' : '🍔 其他｜換時段';
+      stepperContainer.classList.remove('hidden');
+
+      const steps = [
+        { num: 1, label: '主餐', unlocked: true },
+        { num: 2, label: '配餐', unlocked: !!state.selectedMain },
+        { num: 3, label: '飲料', unlocked: !!state.selectedSide },
+        { num: 4, label: '價格', unlocked: state.step === 4 || (!!state.selectedSide && (!!state.selectedDrink || state.selectedSide.isSingle)) },
+      ];
+
+      stepperButtons.innerHTML = steps
+        .map((s, idx) => {
+          const isCurrent = state.step === s.num;
+          const isDone = state.step > s.num && s.unlocked;
+          let cls = 'px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all whitespace-nowrap ';
+          if (isCurrent) cls += 'bg-mcRed text-white shadow-sm';
+          else if (isDone) cls += 'bg-amber-100 text-amber-950 hover:bg-amber-200 cursor-pointer';
+          else if (s.unlocked) cls += 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 cursor-pointer';
+          else cls += 'bg-neutral-50 text-neutral-400 cursor-not-allowed';
+
+          const arrow = idx < steps.length - 1 ? '<span class="text-neutral-300 text-xs select-none">›</span>' : '';
+          return `
+            <button type="button" data-goto-step="${s.num}" ${s.unlocked ? '' : 'disabled'} class="${cls}">
+              <span class="w-4 h-4 rounded-full text-[11px] flex items-center justify-center font-black ${
+                isCurrent ? 'bg-mcGold text-mcRed' : isDone ? 'bg-mcRed text-white' : 'bg-neutral-200 text-neutral-500'
+              }">${isDone ? '✓' : s.num}</span>
+              <span>${s.label}</span>
+            </button>
+            ${arrow}
+          `;
+        })
+        .join('');
+
+      livePriceValue.textContent = `NT$${calculateCurrentMeal().total}`;
+    }
+
+    function renderMainView() {
+      const main = document.getElementById('app-main');
+      if (state.step === 0) main.innerHTML = renderHomeView();
+      else if (state.step === 1) main.innerHTML = renderStep1Main();
+      else if (state.step === 2) main.innerHTML = renderStep2Side();
+      else if (state.step === 3) main.innerHTML = renderStep3Drink();
+      else if (state.step === 4) main.innerHTML = renderStep4Result();
+      bindDynamicEvents();
+    }
+
+    function renderHomeView() {
+      const overrideCount = Object.keys(state.priceOverrides).length;
+      const activeCampaigns = CAMPAIGNS.filter((c) => !getCampaignStatus(c).expired).length;
+      const expiredCampaigns = CAMPAIGNS.length - activeCampaigns;
+
+      return `
+        <section class="animate-in space-y-5 pt-1">
+          <!-- Top Update & Status Bar -->
+          <div class="bg-white border border-amber-200 rounded-2xl p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-0.5">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="inline-block bg-amber-100 text-amber-900 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">${DATA_VERSION_LABEL}</span>
+                ${overrideCount > 0 ? `<span class="text-[11px] font-bold bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full">已自訂 ${overrideCount} 項價格</span>` : ''}
+                ${expiredCampaigns > 0 ? `<span class="text-[11px] font-bold bg-neutral-100 text-neutral-600 px-2 py-0.5 rounded-full">已過濾 ${expiredCampaigns} 個過期活動</span>` : ''}
+              </div>
+              <div class="text-xs text-neutral-500">
+                ${state.lastCheckedAt ? `上次檢查：${state.lastCheckedAt}` : `今日日期：${getTodayDateStr()}｜進行中限定活動 ${activeCampaigns} 檔`}
+              </div>
+            </div>
+            <button id="btn-home-update" type="button"
+              class="inline-flex items-center gap-1.5 bg-mcInk hover:bg-neutral-800 text-white text-xs sm:text-sm font-extrabold px-3.5 py-2 rounded-xl shadow-sm transition-all active:scale-95">
+              <span id="update-icon">🔄</span>
+              <span>更新資料 / 校對價格</span>
+            </button>
+          </div>
+
+          <div class="text-center space-y-1.5">
+            <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-mcInk">
+              今天想算哪個時段的麥當勞？
+            </h1>
+            <p class="text-sm text-neutral-600">
+              依序點選 <strong class="text-mcInk">主餐 → 配餐 → 飲料</strong>，輸入人名加入點餐籃即可截圖對帳
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Breakfast Big Card -->
+            <button type="button" data-select-mode="breakfast"
+              class="group text-left bg-white rounded-3xl p-6 border-2 border-amber-200 hover:border-mcGold shadow-card hover:shadow-cardHover transition-all active:scale-[0.98] flex flex-col justify-between min-h-[210px] relative overflow-hidden">
+              <div class="absolute -right-5 -top-5 w-28 h-28 rounded-full bg-amber-100/70 group-hover:scale-110 transition-transform"></div>
+              <div class="relative z-10">
+                <div class="w-14 h-14 rounded-2xl bg-amber-100 flex items-center justify-center text-3xl mb-4 shadow-sm">☀️</div>
+                <div class="flex items-center gap-2 mb-1">
+                  <h2 class="text-2xl font-black text-mcInk">早餐</h2>
+                  <span class="text-xs font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">10:30 前</span>
+                </div>
+                <p class="text-sm text-neutral-600 leading-relaxed">
+                  滿福堡、雙層麥香魚、麥香鷄、蛋堡、焙果、鬆餅大早餐 ＋ 薯餅 / 鷄塊 / 咖啡配餐
+                </p>
+              </div>
+              <div class="relative z-10 mt-5 flex items-center justify-between pt-3 border-t border-amber-100">
+                <span class="text-xs font-bold text-neutral-500">主餐 $34 起・配餐 +$25 起</span>
+                <span class="font-black text-mcRed text-sm group-hover:translate-x-1 transition-transform">開始算 →</span>
+              </div>
+            </button>
+
+            <!-- Regular / Other Big Card -->
+            <button type="button" data-select-mode="regular"
+              class="group text-left bg-white rounded-3xl p-6 border-2 border-red-100 hover:border-mcRed shadow-card hover:shadow-cardHover transition-all active:scale-[0.98] flex flex-col justify-between min-h-[210px] relative overflow-hidden">
+              <div class="absolute -right-5 -top-5 w-28 h-28 rounded-full bg-red-50 group-hover:scale-110 transition-transform"></div>
+              <div class="relative z-10">
+                <div class="w-14 h-14 rounded-2xl bg-red-50 flex items-center justify-center text-3xl mb-4 shadow-sm">🍔</div>
+                <div class="flex items-center gap-2 mb-1">
+                  <h2 class="text-2xl font-black text-mcInk">其他（超值全餐）</h2>
+                  <span class="text-xs font-bold bg-red-100 text-mcRed px-2 py-0.5 rounded-full">10:30 後</span>
+                </div>
+                <p class="text-sm text-neutral-600 leading-relaxed">
+                  大麥克、雙層麥香魚、勁辣鷄腿堡、極選安格斯、松露黑堡 ＋ A~E 五種配餐自由配
+                </p>
+              </div>
+              <div class="relative z-10 mt-5 flex items-center justify-between pt-3 border-t border-red-50">
+                <span class="text-xs font-bold text-neutral-500">主餐 $48 起・配餐 +$70 起</span>
+                <span class="font-black text-mcRed text-sm group-hover:translate-x-1 transition-transform">開始算 →</span>
+              </div>
+            </button>
+          </div>
+
+          <div class="bg-amber-50/80 border border-amber-200/80 rounded-2xl p-4 text-xs sm:text-sm text-amber-950 space-y-1.5">
+            <div class="font-extrabold flex items-center gap-1.5">
+              <span>💡</span> 內建 2026 最新計價與團購功能
+            </div>
+            <ul class="list-disc pl-5 space-y-1 text-neutral-700">
+              <li>早餐已補齊官方常駐的 <strong>雙層麥香魚 ($92)</strong> 與 <strong>麥香鷄 ($48)</strong>。</li>
+              <li>加入點餐籃時可填寫 <strong>人名</strong>，點餐籃內可一鍵切換 <strong>「📸 結帳截圖模式」</strong> 顯示每人各自金額。</li>
+              <li>首頁「更新資料」按鈕可自動檢查期間限定活動是否過期，並支援快速手動修正門市價差或匯入 JSON。</li>
+            </ul>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderStep1Main() {
+      const list = state.mode === 'breakfast' ? getEffectiveBreakfastMains() : getEffectiveRegularMains();
+      const cats = ['全部', ...Array.from(new Set(list.map((i) => i.cat)))];
+      const q = state.searchQuery.trim().toLowerCase();
+
+      const filtered = list.filter((item) => {
+        const matchCat = state.mainCategoryFilter === '全部' || item.cat === state.mainCategoryFilter;
+        const matchSearch = !q || item.name.toLowerCase().includes(q);
+        return matchCat && matchSearch;
+      });
+
+      return `
+        <section class="animate-in space-y-4">
+          <div>
+            <div class="text-xs font-extrabold text-mcRed uppercase tracking-wider">Step 1 / 4</div>
+            <h2 class="text-xl sm:text-2xl font-black text-mcInk">
+              ${state.mode === 'breakfast' ? '☀️ 選擇早餐主餐' : '🍔 選擇超值全餐主餐'}
+            </h2>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="relative">
+              <input id="main-search-input" type="text" value="${escapeHtml(state.searchQuery)}"
+                placeholder="快速搜尋主餐（例如：雙層麥香魚、滿福、大麥克、鷄塊...）"
+                class="w-full bg-white border border-amber-200 focus:border-mcRed focus:ring-2 focus:ring-red-100 rounded-2xl pl-10 pr-9 py-2.5 text-sm outline-none transition-all" />
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400">🔍</span>
+              ${state.searchQuery ? '<button id="btn-clear-search" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 font-bold text-sm">✕</button>' : ''}
+            </div>
+
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+              ${cats
+                .map((cat) => {
+                  const active = state.mainCategoryFilter === cat;
+                  return `<button type="button" data-main-cat="${cat}" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-colors ${
+                    active ? 'bg-mcInk text-white shadow-sm' : 'bg-white border border-amber-200 text-neutral-700 hover:bg-amber-50'
+                  }">${cat}</button>`;
+                })
+                .join('')}
+            </div>
+          </div>
+
+          ${
+            filtered.length === 0
+              ? `<div class="bg-white rounded-2xl p-8 text-center text-neutral-500 border border-amber-100">找不到符合「${escapeHtml(state.searchQuery)}」的主餐，請換個關鍵字試試。</div>`
+              : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  ${filtered
+                    .map((item) => {
+                      const selected = state.selectedMain && state.selectedMain.id === item.id;
+                      const expired = isCampaignExpired(item.campaignId);
+                      return `
+                        <button type="button" data-pick-main="${item.id}"
+                          class="text-left bg-white rounded-2xl p-3.5 border-2 transition-all active:scale-[0.98] flex items-center justify-between gap-3 ${
+                            selected
+                              ? 'border-mcRed bg-red-50/40 shadow-cardHover'
+                              : 'border-amber-100 hover:border-mcGold shadow-sm hover:shadow-card'
+                          }">
+                          <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-11 h-11 rounded-xl bg-amber-50 flex items-center justify-center text-2xl shrink-0">${item.icon}</span>
+                            <div class="min-w-0">
+                              <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="font-extrabold text-sm sm:text-base text-mcInk truncate">${item.name}</span>
+                                ${item.badge ? `<span class="text-[10px] font-black ${expired ? 'bg-neutral-400' : 'bg-mcRed'} text-white px-1.5 py-0.5 rounded-md">${expired ? '已到期' : item.badge}</span>` : ''}
+                                ${item.popular ? `<span class="text-[10px] font-black bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded-md">人氣</span>` : ''}
+                              </div>
+                              <div class="text-xs text-neutral-500 mt-0.5">${item.cat}</div>
+                            </div>
+                          </div>
+                          <div class="text-right shrink-0">
+                            <div class="text-xs text-neutral-400 font-medium">單點</div>
+                            <div class="text-base sm:text-lg font-black text-mcRed">$${item.price}</div>
+                          </div>
+                        </button>
+                      `;
+                    })
+                    .join('')}
+                </div>`
+          }
+        </section>
+      `;
+    }
+
+    function renderStep2Side() {
+      const sides = state.mode === 'breakfast' ? getEffectiveBreakfastSides() : getEffectiveRegularSides();
+      return `
+        <section class="animate-in space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold text-mcRed uppercase tracking-wider">Step 2 / 4</div>
+              <h2 class="text-xl sm:text-2xl font-black text-mcInk">🍟 選擇配餐組合</h2>
+            </div>
+            <button type="button" data-goto-step="1" class="text-xs font-bold text-neutral-500 hover:text-mcRed bg-white border border-neutral-200 px-3 py-1.5 rounded-full">
+              ← 重選主餐
+            </button>
+          </div>
+
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="text-2xl">${state.selectedMain.icon}</span>
+              <div>
+                <div class="text-[11px] font-bold text-amber-800">已選主餐</div>
+                <div class="font-extrabold text-sm sm:text-base text-mcInk">${state.selectedMain.name}</div>
+              </div>
+            </div>
+            <div class="font-black text-mcInk text-base">$${state.selectedMain.price}</div>
+          </div>
+
+          ${
+            state.mode === 'regular'
+              ? `
+                <label class="flex items-center justify-between bg-white border border-amber-200 rounded-2xl px-4 py-3 cursor-pointer hover:bg-amber-50/40 transition-colors">
+                  <div class="flex items-center gap-2.5">
+                    <span class="text-xl">🍟</span>
+                    <div>
+                      <div class="font-extrabold text-sm text-mcInk">A 經典配餐：中薯升級大薯</div>
+                      <div class="text-xs text-neutral-500">選 A 經典配餐時自動加計大薯差額（小薯配餐不可升級）</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-xs font-black text-mcRed">+$16</span>
+                    <input id="toggle-large-fries" type="checkbox" ${state.upgradeLargeFries ? 'checked' : ''}
+                      class="w-5 h-5 accent-mcRed rounded cursor-pointer" />
+                  </div>
+                </label>
+              `
+              : ''
+          }
+
+          <div class="space-y-2.5">
+            ${sides
+              .map((side) => {
+                const selected = state.selectedSide && state.selectedSide.id === side.id;
+                const effectiveAdd = side.addPrice + (side.canUpgradeFries && state.upgradeLargeFries ? 16 : 0);
+                const previewSubtotal = state.selectedMain.price + effectiveAdd;
+                return `
+                  <button type="button" data-pick-side="${side.id}"
+                    class="w-full text-left bg-white rounded-2xl p-4 border-2 transition-all active:scale-[0.99] flex items-center justify-between gap-3 ${
+                      selected
+                        ? 'border-mcRed bg-red-50/40 shadow-cardHover'
+                        : 'border-amber-100 hover:border-mcGold shadow-sm hover:shadow-card'
+                    }">
+                    <div class="flex items-center gap-3.5 min-w-0">
+                      <div class="w-11 h-11 rounded-xl ${
+                        side.isSingle ? 'bg-neutral-100 text-neutral-700' : 'bg-mcGold text-mcInk'
+                      } font-black text-lg flex items-center justify-center shrink-0 shadow-sm">
+                        ${side.code}
+                      </div>
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <span class="font-extrabold text-base text-mcInk">${side.name}</span>
+                          ${side.badge ? `<span class="text-[10px] font-black bg-mcRed text-white px-2 py-0.5 rounded-full">${side.badge}</span>` : ''}
+                          ${side.canUpgradeFries && state.upgradeLargeFries ? `<span class="text-[10px] font-black bg-amber-200 text-amber-950 px-2 py-0.5 rounded-full">已含大薯</span>` : ''}
+                        </div>
+                        <div class="text-xs sm:text-sm text-neutral-500 mt-0.5">${side.desc}</div>
+                      </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <div class="text-base sm:text-lg font-black text-mcRed">
+                        ${effectiveAdd === 0 ? '+$0' : `+$${effectiveAdd}`}
+                      </div>
+                      <div class="text-[11px] font-bold text-neutral-400">小計 $${previewSubtotal}</div>
+                    </div>
+                  </button>
+                `;
+              })
+              .join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderStep3Drink() {
+      const cats = ['全部', '免加價', '茶飲與奶茶', 'McCafé 咖啡', '果汁與濃湯'];
+      const drinks = getEffectiveDrinks();
+      const filtered = drinks.filter((d) => state.drinkCategoryFilter === '全部' || d.cat === state.drinkCategoryFilter);
+      const isSingle = state.selectedSide && state.selectedSide.isSingle;
+      const isCoffeeCombo = state.selectedSide && state.selectedSide.isCoffeeCombo;
+
+      return `
+        <section class="animate-in space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold text-mcRed uppercase tracking-wider">Step 3 / 4</div>
+              <h2 class="text-xl sm:text-2xl font-black text-mcInk">🥤 選擇飲料</h2>
+            </div>
+            <button type="button" data-goto-step="2" class="text-xs font-bold text-neutral-500 hover:text-mcRed bg-white border border-neutral-200 px-3 py-1.5 rounded-full">
+              ← 重選配餐
+            </button>
+          </div>
+
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 text-xs sm:text-sm text-amber-950 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-extrabold">${state.selectedMain.name}</span>
+              <span class="mx-1 text-amber-600">＋</span>
+              <span class="font-bold">${state.selectedSide.isSingle ? '單點主餐' : `${state.selectedSide.code} ${state.selectedSide.name}`}</span>
+              ${state.upgradeLargeFries && state.selectedSide.canUpgradeFries ? '<span class="ml-1 text-mcRed font-bold">(大薯)</span>' : ''}
+            </div>
+            <div class="text-[11px] font-bold text-amber-800">
+              ${isSingle ? '目前為單點，顯示飲料單點價' : isCoffeeCombo ? '已含 $50 經典美式，可升級其他飲品' : '已含 $38 飲品，上方顯示實際補差額'}
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <label class="flex-1 flex items-center justify-between bg-emerald-50/70 border border-emerald-200 rounded-2xl px-4 py-2.5 cursor-pointer">
+              <div class="flex items-center gap-2">
+                <span class="text-lg">♻️</span>
+                <span class="font-bold text-xs sm:text-sm text-emerald-950">自備環保杯（飲品現折 $5）</span>
+              </div>
+              <input id="toggle-eco-cup" type="checkbox" ${state.ecoCup ? 'checked' : ''} class="w-5 h-5 accent-emerald-600 cursor-pointer" />
+            </label>
+
+            ${
+              isSingle
+                ? `<button type="button" id="btn-no-drink"
+                    class="bg-neutral-800 hover:bg-neutral-900 text-white font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-2xl transition-colors shrink-0">
+                    不點飲料，直接看價格 →
+                  </button>`
+                : ''
+            }
+          </div>
+
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            ${cats
+              .map((cat) => {
+                const active = state.drinkCategoryFilter === cat;
+                const label = cat === '免加價' && isSingle ? '經典碳酸與紅茶' : cat;
+                return `<button type="button" data-drink-cat="${cat}" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-colors ${
+                  active ? 'bg-mcInk text-white shadow-sm' : 'bg-white border border-amber-200 text-neutral-700 hover:bg-amber-50'
+                }">${label}</button>`;
+              })
+              .join('')}
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${filtered
+              .map((drink) => {
+                const delta = getDrinkDelta(drink, state.selectedSide);
+                const selected = state.selectedDrink && state.selectedDrink.id === drink.id;
+                const isFree = delta === 0;
+                return `
+                  <button type="button" data-pick-drink="${drink.id}"
+                    class="text-left bg-white rounded-2xl p-3.5 border-2 transition-all active:scale-[0.98] flex items-center justify-between gap-3 ${
+                      selected
+                        ? 'border-mcRed bg-red-50/40 shadow-cardHover'
+                        : 'border-amber-100 hover:border-mcGold shadow-sm hover:shadow-card'
+                    }">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <span class="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center text-xl shrink-0">${drink.icon}</span>
+                      <div class="min-w-0">
+                        <div class="font-extrabold text-sm text-mcInk truncate">${drink.name}</div>
+                        <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                          <span class="text-[11px] text-neutral-400">單點 $${drink.singlePrice}</span>
+                          ${!isSingle && drink.promoTag ? `<span class="text-[10px] font-black bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded">${drink.promoTag}</span>` : ''}
+                          ${!isSingle && drink.note ? `<span class="text-[10px] text-neutral-400">${drink.note}</span>` : ''}
+                        </div>
+                      </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <span class="inline-block px-2.5 py-1 rounded-xl font-black text-sm ${
+                        isFree ? 'bg-emerald-100 text-emerald-800' : 'bg-red-50 text-mcRed'
+                      }">
+                        ${isSingle ? `$${delta}` : isFree ? '免加價' : `+$${delta}`}
+                      </span>
+                    </div>
+                  </button>
+                `;
+              })
+              .join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderStep4Result() {
+      const calc = calculateCurrentMeal();
+      const extrasPool = getEffectiveExtras(state.mode);
+      const recentNames = getRecentNames();
+
+      return `
+        <section class="animate-in space-y-5">
+          <div class="bg-white rounded-3xl shadow-card border border-amber-200 overflow-hidden">
+            <div class="bg-gradient-to-br from-mcRed to-mcRedDark text-white p-6 text-center relative">
+              <div class="text-xs font-extrabold uppercase tracking-widest text-yellow-200 mb-1">
+                ${state.mode === 'breakfast' ? '☀️ 早餐時段試算結果' : '🍔 超值全餐試算結果'}
+              </div>
+              <div class="text-5xl sm:text-6xl font-black tracking-tight text-mcGold drop-shadow-sm">
+                <span class="text-2xl sm:text-3xl font-extrabold mr-1 text-white">NT$</span>${calc.total}
+              </div>
+              <p class="text-xs text-red-100 mt-2">填寫人名加入點餐籃，最後可切換截圖模式一次對帳</p>
+            </div>
+
+            <div class="p-5 space-y-3">
+              <div class="flex items-center justify-between text-sm pb-2.5 border-b border-dashed border-neutral-200">
+                <div class="flex items-center gap-2">
+                  <span class="text-lg">${state.selectedMain.icon}</span>
+                  <div>
+                    <span class="text-xs text-neutral-400 block">主餐</span>
+                    <span class="font-extrabold text-mcInk">${state.selectedMain.name}</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="font-black text-mcInk">$${calc.mainPrice}</span>
+                  <button type="button" data-goto-step="1" class="text-[11px] font-bold text-mcRed hover:underline">改</button>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between text-sm pb-2.5 border-b border-dashed border-neutral-200">
+                <div class="flex items-center gap-2">
+                  <span class="text-lg">${state.selectedSide.icon}</span>
+                  <div>
+                    <span class="text-xs text-neutral-400 block">配餐</span>
+                    <span class="font-extrabold text-mcInk">
+                      ${state.selectedSide.isSingle ? '單點主餐（不搭配餐）' : `${state.selectedSide.code} ${state.selectedSide.name}`}
+                    </span>
+                    ${calc.friesUpgrade > 0 ? '<span class="ml-1.5 text-[11px] font-bold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded">中薯換大薯 +$16</span>' : ''}
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="font-black text-mcInk">${calc.sideBase + calc.friesUpgrade === 0 ? '$0' : `+$${calc.sideBase + calc.friesUpgrade}`}</span>
+                  <button type="button" data-goto-step="2" class="text-[11px] font-bold text-mcRed hover:underline">改</button>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between text-sm pb-2.5 border-b border-dashed border-neutral-200">
+                <div class="flex items-center gap-2">
+                  <span class="text-lg">${state.selectedDrink ? state.selectedDrink.icon : '🚫'}</span>
+                  <div>
+                    <span class="text-xs text-neutral-400 block">飲料</span>
+                    <span class="font-extrabold text-mcInk">${state.selectedDrink ? state.selectedDrink.name : '不點飲料'}</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="font-black ${calc.drinkDelta === 0 ? 'text-emerald-700' : 'text-mcInk'}">
+                    ${calc.drinkDelta === 0 ? '$0' : `+$${calc.drinkDelta}`}
+                  </span>
+                  <button type="button" data-goto-step="3" class="text-[11px] font-bold text-mcRed hover:underline">改</button>
+                </div>
+              </div>
+
+              ${
+                state.selectedDrink
+                  ? `
+                    <label class="flex items-center justify-between text-sm pb-2.5 border-b border-dashed border-neutral-200 cursor-pointer">
+                      <div class="flex items-center gap-2">
+                        <span class="text-lg">♻️</span>
+                        <span class="font-bold text-emerald-800">自備環保杯折抵</span>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <span class="font-black text-emerald-700">${state.ecoCup ? '-$5' : '$0'}</span>
+                        <input id="result-toggle-eco" type="checkbox" ${state.ecoCup ? 'checked' : ''} class="w-4 h-4 accent-emerald-600 cursor-pointer" />
+                      </div>
+                    </label>
+                  `
+                  : ''
+              }
+
+              ${
+                calc.extras.length > 0
+                  ? calc.extras
+                      .map(
+                        (x) => `
+                        <div class="flex items-center justify-between text-sm pb-2 border-b border-dashed border-neutral-200">
+                          <div class="flex items-center gap-2">
+                            <span>${x.icon}</span>
+                            <span class="font-bold text-mcInk">${x.name} × ${x.qty}</span>
+                          </div>
+                          <span class="font-black text-mcInk">+$${x.price * x.qty}</span>
+                        </div>
+                      `
+                      )
+                      .join('')
+                  : ''
+              }
+
+              <!-- Person Name Input for Cart -->
+              <div class="bg-amber-50/90 border border-amber-200 rounded-2xl p-3.5 space-y-2">
+                <label for="input-person-name" class="block text-xs font-extrabold text-amber-950">
+                  👤 點餐人姓名（加入點餐籃後自動按人分組算錢）
+                </label>
+                <input id="input-person-name" type="text" value="${escapeHtml(state.personName)}"
+                  placeholder="輸入人名（例如：小明、阿花，留空則為「自己」）"
+                  class="w-full bg-white border border-amber-300 focus:border-mcRed focus:ring-2 focus:ring-red-100 rounded-xl px-3.5 py-2 text-sm font-bold text-mcInk outline-none" />
+                ${
+                  recentNames.length > 0
+                    ? `<div class="flex items-center gap-1.5 flex-wrap pt-0.5">
+                        <span class="text-[11px] text-amber-800 font-bold">快速帶入：</span>
+                        ${recentNames
+                          .map((n) => `<button type="button" data-quick-name="${escapeHtml(n)}" class="text-xs font-bold bg-white hover:bg-mcGold/40 border border-amber-200 text-mcInk px-2.5 py-0.5 rounded-full transition-colors">${escapeHtml(n)}</button>`)
+                          .join('')}
+                      </div>`
+                    : ''
+                }
+              </div>
+
+              <!-- Action Buttons -->
+              <div class="pt-1 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button id="btn-add-to-cart" type="button"
+                  class="bg-mcGold hover:bg-mcGoldDark text-mcInk font-black py-3.5 px-4 rounded-2xl shadow-sm transition-all active:scale-[0.98] text-sm sm:text-base">
+                  ＋ 加入點餐籃（算下一份）
+                </button>
+                <button id="btn-copy-current" type="button"
+                  class="bg-mcInk hover:bg-neutral-800 text-white font-bold py-3.5 px-4 rounded-2xl transition-all active:scale-[0.98] text-sm sm:text-base">
+                  📋 複製這份明細
+                </button>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button id="btn-restart-same" type="button"
+                  class="bg-neutral-100 hover:bg-neutral-200 text-neutral-700 font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition-colors">
+                  🔄 重算一份
+                </button>
+                <button id="btn-back-home" type="button"
+                  class="bg-neutral-100 hover:bg-neutral-200 text-neutral-700 font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition-colors">
+                  🏠 回首頁換時段
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Optional Quick Add-on Snacks -->
+          <div class="bg-white rounded-3xl p-5 border border-amber-100 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-black text-base text-mcInk">➕ 順手加購單點點心？</h3>
+              <span class="text-xs text-neutral-400">點選即時加入總價</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              ${extrasPool
+                .map((item) => {
+                  const qty = state.extraSnacks[item.id] || 0;
+                  return `
+                    <div class="rounded-2xl border ${qty > 0 ? 'border-mcRed bg-red-50/40' : 'border-amber-100 bg-mcCream'} p-2.5 flex flex-col justify-between gap-2">
+                      <div>
+                        <div class="flex items-center gap-1.5">
+                          <span>${item.icon}</span>
+                          <span class="font-bold text-xs text-mcInk leading-tight">${item.name}</span>
+                        </div>
+                        <div class="text-xs font-black text-mcRed mt-1">$${item.price}</div>
+                      </div>
+                      <div class="flex items-center justify-end gap-1.5">
+                        ${
+                          qty > 0
+                            ? `<button type="button" data-extra-dec="${item.id}" class="w-6 h-6 rounded-lg bg-white border border-neutral-200 text-mcInk font-black text-xs flex items-center justify-center hover:bg-neutral-100">−</button>
+                               <span class="text-xs font-black w-4 text-center">${qty}</span>`
+                            : ''
+                        }
+                        <button type="button" data-extra-inc="${item.id}" class="w-6 h-6 rounded-lg bg-mcGold hover:bg-mcGoldDark text-mcInk font-black text-xs flex items-center justify-center">＋</button>
+                      </div>
+                    </div>
+                  `;
+                })
+                .join('')}
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function buildScreenshotReceiptHTML(showFullscreenBtn) {
+      const groups = getCartGroupedByPerson();
+      const { qty, total } = getCartStats();
+      const today = getTodayDateStr().replace(/-/g, '/');
+
+      return `
+        <div class="bg-white rounded-3xl border-2 border-mcInk/10 shadow-lg overflow-hidden">
+          <div class="bg-mcRed text-white px-5 py-4 flex items-center justify-between">
+            <div>
+              <div class="text-[11px] font-bold text-yellow-200">${today}｜共 ${groups.length} 人・${qty} 份</div>
+              <div class="font-black text-xl tracking-tight">🍔 麥當勞結帳對帳單</div>
+            </div>
+            <div class="text-right">
+              <div class="text-[11px] text-yellow-100 font-bold">全部總計</div>
+              <div class="text-2xl font-black text-mcGold leading-none">NT$${total}</div>
+            </div>
+          </div>
+
+          <div class="divide-y divide-dashed divide-neutral-200 px-4 py-2">
+            ${groups
+              .map(
+                (g) => `
+                <div class="py-3.5 space-y-1.5">
+                  <div class="flex items-baseline justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="w-6 h-6 rounded-full bg-mcGold text-mcInk font-black text-xs flex items-center justify-center shrink-0">${escapeHtml(g.name.slice(0, 1))}</span>
+                      <span class="font-black text-base text-mcInk">${escapeHtml(g.name)}</span>
+                      <span class="text-[11px] font-bold text-neutral-400">(${g.qty}份)</span>
+                    </div>
+                    <span class="text-lg font-black text-mcRed">NT$${g.subtotal}</span>
+                  </div>
+                  <div class="pl-8 space-y-1">
+                    ${g.items
+                      .map((item) => {
+                        const sideText = item.side.isSingle ? '單點' : `${item.side.code}${item.side.name}${item.upgradeLargeFries ? '(大薯)' : ''}`;
+                        const drinkText = item.drink ? item.drink.name : '無飲料';
+                        const ecoText = item.ecoCup && item.drink ? '・環保杯-$5' : '';
+                        const extraText = item.extras && item.extras.length > 0 ? `＋${item.extras.map((x) => `${x.name}×${x.qty}`).join('、')}` : '';
+                        return `
+                          <div class="flex items-start justify-between gap-2 text-xs text-neutral-600">
+                            <span>${item.main.name}＋${sideText}＋${drinkText}${ecoText}${extraText}${item.qty > 1 ? ` ×${item.qty}` : ''}</span>
+                            <span class="font-bold text-neutral-800 shrink-0">$${item.unitTotal * item.qty}</span>
+                          </div>
+                        `;
+                      })
+                      .join('')}
+                  </div>
+                </div>
+              `
+              )
+              .join('')}
+          </div>
+
+          <div class="bg-amber-50 px-5 py-3 flex items-center justify-between border-t border-amber-100">
+            <span class="text-xs font-bold text-amber-900">各自應付金額如上，請直接轉帳或給現金 🙌</span>
+            ${
+              showFullscreenBtn
+                ? `<button id="btn-open-fullscreen-shot" type="button" class="shrink-0 bg-mcInk hover:bg-neutral-800 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl">🔍 全螢幕截圖</button>`
+                : ''
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCartUI() {
+      const { qty, total } = getCartStats();
+      document.getElementById('cart-count-badge').textContent = qty;
+
+      const floatingBar = document.getElementById('floating-cart-bar');
+      if (qty > 0 && !state.cartOpen && !state.screenshotFullscreen) {
+        floatingBar.classList.remove('hidden');
+        document.getElementById('floating-cart-qty').textContent = qty;
+        document.getElementById('floating-cart-total').textContent = `NT$${total}`;
+      } else {
+        floatingBar.classList.add('hidden');
+      }
+
+      const modal = document.getElementById('cart-modal');
+      if (!state.cartOpen) {
+        modal.classList.add('hidden');
+        return;
+      }
+      modal.classList.remove('hidden');
+      document.getElementById('cart-modal-total').textContent = `NT$${total}`;
+
+      const tabEdit = document.getElementById('tab-cart-edit');
+      const tabShot = document.getElementById('tab-cart-screenshot');
+      if (state.cartTab === 'edit') {
+        tabEdit.className = 'py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-colors bg-mcInk text-white';
+        tabShot.className = 'py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-colors bg-amber-50 text-amber-950 hover:bg-amber-100';
+      } else {
+        tabEdit.className = 'py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-colors bg-amber-50 text-amber-950 hover:bg-amber-100';
+        tabShot.className = 'py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-colors bg-mcInk text-white';
+      }
+
+      const listEl = document.getElementById('cart-items-list');
+      if (state.cart.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-14 text-neutral-400 space-y-2">
+            <div class="text-4xl">🛍️</div>
+            <div class="font-bold text-sm text-neutral-600">點餐籃目前是空的</div>
+            <div class="text-xs">選完主餐、配餐、飲料後填寫人名按「加入點餐籃」即可分人累計</div>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.cartTab === 'screenshot') {
+        listEl.innerHTML = buildScreenshotReceiptHTML(true);
+        const fsBtn = document.getElementById('btn-open-fullscreen-shot');
+        if (fsBtn) {
+          fsBtn.addEventListener('click', () => {
+            state.screenshotFullscreen = true;
+            renderScreenshotFullscreen();
+          });
+        }
+        return;
+      }
+
+      listEl.innerHTML = state.cart
+        .map(
+          (item) => `
+          <div class="bg-white rounded-2xl p-3.5 border border-amber-100 shadow-sm space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-mcInk text-mcGold">👤 ${escapeHtml(item.person || '自己')}</span>
+                  <span class="text-[10px] font-black px-2 py-0.5 rounded-full ${
+                    item.mode === 'breakfast' ? 'bg-amber-100 text-amber-900' : 'bg-red-100 text-mcRed'
+                  }">${item.mode === 'breakfast' ? '早餐' : '超值全餐'}</span>
+                </div>
+                <div class="font-extrabold text-sm text-mcInk mt-1.5">${item.main.name}</div>
+                <div class="text-xs text-neutral-500">
+                  ${item.side.isSingle ? '單點主餐' : `${item.side.code} ${item.side.name}`}${item.upgradeLargeFries ? ' (大薯)' : ''}
+                  ＋ ${item.drink ? item.drink.name : '無飲料'}
+                  ${item.ecoCup && item.drink ? ' (環保杯-$5)' : ''}
+                </div>
+                ${
+                  item.extras && item.extras.length > 0
+                    ? `<div class="text-[11px] text-amber-800 mt-0.5">加購：${item.extras.map((x) => `${x.name}×${x.qty}`).join('、')}</div>`
+                    : ''
+                }
+              </div>
+              <div class="text-right shrink-0">
+                <div class="font-black text-mcRed text-base">$${item.unitTotal * item.qty}</div>
+                <div class="text-[11px] text-neutral-400">$${item.unitTotal}/份</div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-neutral-100 gap-2">
+              <div class="flex items-center gap-2">
+                <button type="button" data-cart-remove="${item.id}" class="text-xs font-bold text-neutral-400 hover:text-mcRed">刪除</button>
+                <input type="text" data-cart-person-edit="${item.id}" value="${escapeHtml(item.person || '自己')}"
+                  class="text-xs bg-neutral-50 border border-neutral-200 focus:border-mcRed rounded-lg px-2 py-1 w-24 font-bold text-mcInk outline-none"
+                  placeholder="改人名" />
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" data-cart-dec="${item.id}" class="w-7 h-7 rounded-lg bg-neutral-100 hover:bg-neutral-200 font-black text-sm">−</button>
+                <span class="text-sm font-black w-5 text-center">${item.qty}</span>
+                <button type="button" data-cart-inc="${item.id}" class="w-7 h-7 rounded-lg bg-mcGold hover:bg-mcGoldDark font-black text-sm">＋</button>
+              </div>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+
+      bindCartItemEvents();
+    }
+
+    function renderScreenshotFullscreen() {
+      const modal = document.getElementById('screenshot-fullscreen-modal');
+      const card = document.getElementById('screenshot-fullscreen-card');
+      if (!state.screenshotFullscreen) {
+        modal.classList.add('hidden');
+        return;
+      }
+      modal.classList.remove('hidden');
+      card.innerHTML = buildScreenshotReceiptHTML(false);
+    }
+
+    function renderUpdateModal() {
+      const modal = document.getElementById('update-modal');
+      if (!state.updateModalOpen) {
+        modal.classList.add('hidden');
+        return;
+      }
+      modal.classList.remove('hidden');
+
+      const body = document.getElementById('update-modal-body');
+      const q = state.updateSearch.trim().toLowerCase();
+
+      const allEditable = [
+        ...DEFAULT_BREAKFAST_MAINS.map((i) => ({ id: i.id, name: i.name, group: '早餐主餐', defPrice: i.price })),
+        ...DEFAULT_REGULAR_MAINS.map((i) => ({ id: i.id, name: i.name, group: '超值全餐主餐', defPrice: i.price })),
+        ...DEFAULT_BREAKFAST_SIDES.filter((i) => !i.isSingle).map((i) => ({ id: i.id, name: `早餐 ${i.code} ${i.name}`, group: '早餐配餐加價', defPrice: i.addPrice })),
+        ...DEFAULT_REGULAR_SIDES.filter((i) => !i.isSingle).map((i) => ({ id: i.id, name: `正餐 ${i.code} ${i.name}`, group: '超值全餐配餐加價', defPrice: i.addPrice })),
+        ...DEFAULT_DRINKS.map((i) => ({ id: i.id, name: i.name, group: '飲料單點價', defPrice: i.singlePrice })),
+      ];
+
+      const filtered = allEditable.filter((item) => !q || item.name.toLowerCase().includes(q) || item.group.toLowerCase().includes(q));
+
+      body.innerHTML = `
+        <!-- Campaign Expiry Check Card -->
+        <div class="bg-white rounded-2xl p-4 border border-amber-200 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-black text-sm text-mcInk">📅 期間限定活動狀態（今日：${getTodayDateStr()}）</div>
+            <label class="flex items-center gap-1.5 text-xs font-bold text-neutral-600 cursor-pointer">
+              <input id="toggle-hide-expired" type="checkbox" ${state.hideExpiredCampaigns ? 'checked' : ''} class="accent-mcRed" />
+              自動隱藏已到期
+            </label>
+          </div>
+          <div class="space-y-2">
+            ${CAMPAIGNS.map((c) => {
+              const st = getCampaignStatus(c);
+              return `
+                <div class="flex items-center justify-between gap-2 text-xs bg-mcCream border border-amber-100 rounded-xl px-3 py-2">
+                  <span class="font-bold text-mcInk">${c.name}</span>
+                  <span class="shrink-0 font-extrabold px-2 py-0.5 rounded-full ${
+                    st.expired ? 'bg-neutral-200 text-neutral-600' : 'bg-emerald-100 text-emerald-800'
+                  }">${st.label}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- Quick Price Override Editor -->
+        <div class="bg-white rounded-2xl p-4 border border-amber-200 space-y-3">
+          <div>
+            <div class="font-black text-sm text-mcInk">✏️ 快速校對門市價格</div>
+            <div class="text-xs text-neutral-500">若門市調價或商場門市價格不同，直接修改數字即自動儲存</div>
+          </div>
+          <input id="update-search-input" type="text" value="${escapeHtml(state.updateSearch)}"
+            placeholder="搜尋要改價的品項（例如：雙層麥香魚、大麥克、經典配餐...）"
+            class="w-full bg-mcCream border border-amber-200 focus:border-mcRed rounded-xl px-3 py-2 text-xs sm:text-sm outline-none" />
+          <div class="max-h-60 overflow-y-auto divide-y divide-neutral-100 pr-1">
+            ${filtered
+              .map((item) => {
+                const cur = typeof state.priceOverrides[item.id] === 'number' ? state.priceOverrides[item.id] : item.defPrice;
+                const modified = cur !== item.defPrice;
+                return `
+                  <div class="py-2 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-xs sm:text-sm font-bold text-mcInk truncate">${item.name}</div>
+                      <div class="text-[11px] text-neutral-400">${item.group}（預設 $${item.defPrice}）</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <span class="text-xs font-bold text-neutral-400">$</span>
+                      <input type="number" min="0" max="999" data-override-price="${item.id}" value="${cur}"
+                        class="w-16 text-right text-sm font-black px-2 py-1 rounded-lg border ${
+                          modified ? 'border-mcRed bg-red-50 text-mcRed' : 'border-neutral-200 bg-white text-mcInk'
+                        } outline-none" />
+                    </div>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        </div>
+      `;
+
+      const hideExp = document.getElementById('toggle-hide-expired');
+      if (hideExp) {
+        hideExp.addEventListener('change', (e) => {
+          state.hideExpiredCampaigns = e.target.checked;
+          saveOverridesAndMeta();
+          renderAll();
+        });
+      }
+      const searchEl = document.getElementById('update-search-input');
+      if (searchEl) {
+        searchEl.addEventListener('input', (e) => {
+          state.updateSearch = e.target.value;
+          const pos = e.target.selectionStart;
+          renderUpdateModal();
+          const next = document.getElementById('update-search-input');
+          if (next) {
+            next.focus();
+            next.setSelectionRange(pos, pos);
+          }
+        });
+      }
+      document.querySelectorAll('[data-override-price]').forEach((inp) => {
+        inp.addEventListener('change', (e) => {
+          const id = inp.getAttribute('data-override-price');
+          const val = parseInt(e.target.value, 10);
+          if (!Number.isNaN(val) && val >= 0) {
+            state.priceOverrides[id] = val;
+            saveOverridesAndMeta();
+            showToast('💾 已更新該品項價格');
+            renderHeaderAndStepper();
+            renderMainView();
+          }
+        });
+      });
+    }
+
+    // =========================================================================
+    // 7. Event Binding
+    // =========================================================================
+    function bindDynamicEvents() {
+      // Home Update Button
+      const homeUpdateBtn = document.getElementById('btn-home-update');
+      if (homeUpdateBtn) {
+        homeUpdateBtn.addEventListener('click', () => {
+          const icon = document.getElementById('update-icon');
+          if (icon) icon.classList.add('spin-once');
+          const now = new Date();
+          state.lastCheckedAt = `${getTodayDateStr()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+          saveOverridesAndMeta();
+          state.updateModalOpen = true;
+          renderAll();
+          showToast('✅ 已依今日日期完成活動效期檢查！');
+        });
+      }
+
+      document.querySelectorAll('[data-goto-step]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = Number(btn.getAttribute('data-goto-step'));
+          if (target >= 1 && target <= 4) {
+            state.step = target;
+            renderAll();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-select-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mode = btn.getAttribute('data-select-mode');
+          resetDraft(false);
+          state.mode = mode;
+          state.step = 1;
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+
+      // Step 1
+      const searchInput = document.getElementById('main-search-input');
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+          state.searchQuery = e.target.value;
+          const pos = e.target.selectionStart;
+          renderMainView();
+          const newInput = document.getElementById('main-search-input');
+          if (newInput) {
+            newInput.focus();
+            newInput.setSelectionRange(pos, pos);
+          }
+        });
+      }
+      const clearSearchBtn = document.getElementById('btn-clear-search');
+      if (clearSearchBtn) {
+        clearSearchBtn.addEventListener('click', () => {
+          state.searchQuery = '';
+          renderMainView();
+        });
+      }
+      document.querySelectorAll('[data-main-cat]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.mainCategoryFilter = btn.getAttribute('data-main-cat');
+          renderMainView();
+        });
+      });
+      document.querySelectorAll('[data-pick-main]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-pick-main');
+          const pool = state.mode === 'breakfast' ? getEffectiveBreakfastMains() : getEffectiveRegularMains();
+          state.selectedMain = pool.find((x) => x.id === id) || null;
+          state.step = 2;
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+
+      // Step 2
+      const friesToggle = document.getElementById('toggle-large-fries');
+      if (friesToggle) {
+        friesToggle.addEventListener('change', (e) => {
+          state.upgradeLargeFries = e.target.checked;
+          renderAll();
+        });
+      }
+      document.querySelectorAll('[data-pick-side]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-pick-side');
+          const pool = state.mode === 'breakfast' ? getEffectiveBreakfastSides() : getEffectiveRegularSides();
+          state.selectedSide = pool.find((x) => x.id === id) || null;
+          if (!state.selectedSide || !state.selectedSide.canUpgradeFries) {
+            state.upgradeLargeFries = false;
+          }
+          state.drinkCategoryFilter = state.selectedSide && state.selectedSide.isCoffeeCombo ? 'McCafé 咖啡' : '全部';
+          state.step = 3;
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+
+      // Step 3
+      const ecoToggle = document.getElementById('toggle-eco-cup');
+      if (ecoToggle) {
+        ecoToggle.addEventListener('change', (e) => {
+          state.ecoCup = e.target.checked;
+          renderHeaderAndStepper();
+        });
+      }
+      const noDrinkBtn = document.getElementById('btn-no-drink');
+      if (noDrinkBtn) {
+        noDrinkBtn.addEventListener('click', () => {
+          state.selectedDrink = null;
+          state.step = 4;
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+      document.querySelectorAll('[data-drink-cat]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.drinkCategoryFilter = btn.getAttribute('data-drink-cat');
+          renderMainView();
+        });
+      });
+      document.querySelectorAll('[data-pick-drink]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-pick-drink');
+          state.selectedDrink = getEffectiveDrinks().find((x) => x.id === id) || null;
+          state.step = 4;
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+
+      // Step 4
+      const resultEco = document.getElementById('result-toggle-eco');
+      if (resultEco) {
+        resultEco.addEventListener('change', (e) => {
+          state.ecoCup = e.target.checked;
+          renderAll();
+        });
+      }
+      const personInput = document.getElementById('input-person-name');
+      if (personInput) {
+        personInput.addEventListener('input', (e) => {
+          state.personName = e.target.value;
+        });
+      }
+      document.querySelectorAll('[data-quick-name]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.personName = btn.getAttribute('data-quick-name');
+          const inp = document.getElementById('input-person-name');
+          if (inp) inp.value = state.personName;
+        });
+      });
+      const addToCartBtn = document.getElementById('btn-add-to-cart');
+      if (addToCartBtn) {
+        addToCartBtn.addEventListener('click', () => {
+          const calc = calculateCurrentMeal();
+          const finalPerson = state.personName.trim() || '自己';
+          state.cart.push({
+            id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            person: finalPerson,
+            mode: state.mode,
+            main: state.selectedMain,
+            side: state.selectedSide,
+            upgradeLargeFries: state.upgradeLargeFries && !!state.selectedSide.canUpgradeFries,
+            drink: state.selectedDrink,
+            ecoCup: state.ecoCup,
+            extras: calc.extras,
+            unitTotal: calc.total,
+            qty: 1,
+          });
+          saveCart();
+          showToast(`🛍️ 已加入「${finalPerson}」的餐點！`);
+          resetDraft(true);
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+      const copyCurrentBtn = document.getElementById('btn-copy-current');
+      if (copyCurrentBtn) {
+        copyCurrentBtn.addEventListener('click', () => {
+          const calc = calculateCurrentMeal();
+          const txt = formatSingleMealText({
+            person: state.personName.trim(),
+            mode: state.mode,
+            main: state.selectedMain,
+            side: state.selectedSide,
+            upgradeLargeFries: state.upgradeLargeFries && !!state.selectedSide.canUpgradeFries,
+            drink: state.selectedDrink,
+            ecoCup: state.ecoCup,
+            extras: calc.extras,
+            unitTotal: calc.total,
+          });
+          copyText(txt);
+        });
+      }
+      const restartSameBtn = document.getElementById('btn-restart-same');
+      if (restartSameBtn) {
+        restartSameBtn.addEventListener('click', () => {
+          resetDraft(true);
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+      const backHomeBtn = document.getElementById('btn-back-home');
+      if (backHomeBtn) {
+        backHomeBtn.addEventListener('click', () => {
+          resetDraft(false);
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+
+      document.querySelectorAll('[data-extra-inc]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-extra-inc');
+          state.extraSnacks[id] = (state.extraSnacks[id] || 0) + 1;
+          renderAll();
+        });
+      });
+      document.querySelectorAll('[data-extra-dec]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-extra-dec');
+          if ((state.extraSnacks[id] || 0) > 1) state.extraSnacks[id] -= 1;
+          else delete state.extraSnacks[id];
+          renderAll();
+        });
+      });
+    }
+
+    function bindCartItemEvents() {
+      document.querySelectorAll('[data-cart-inc]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = state.cart.find((x) => x.id === btn.getAttribute('data-cart-inc'));
+          if (item) {
+            item.qty += 1;
+            saveCart();
+            renderCartUI();
+          }
+        });
+      });
+      document.querySelectorAll('[data-cart-dec]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = state.cart.findIndex((x) => x.id === btn.getAttribute('data-cart-dec'));
+          if (idx !== -1) {
+            if (state.cart[idx].qty > 1) state.cart[idx].qty -= 1;
+            else state.cart.splice(idx, 1);
+            saveCart();
+            renderCartUI();
+          }
+        });
+      });
+      document.querySelectorAll('[data-cart-remove]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.cart = state.cart.filter((x) => x.id !== btn.getAttribute('data-cart-remove'));
+          saveCart();
+          renderCartUI();
+        });
+      });
+      document.querySelectorAll('[data-cart-person-edit]').forEach((inp) => {
+        inp.addEventListener('change', (e) => {
+          const item = state.cart.find((x) => x.id === inp.getAttribute('data-cart-person-edit'));
+          if (item) {
+            item.person = e.target.value.trim() || '自己';
+            saveCart();
+            renderCartUI();
+          }
+        });
+      });
+    }
+
+    // Static listeners
+    document.getElementById('btn-home').addEventListener('click', () => {
+      resetDraft(false);
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    document.getElementById('btn-switch-mode').addEventListener('click', () => {
+      resetDraft(false);
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    document.getElementById('btn-open-cart').addEventListener('click', () => {
+      state.cartOpen = true;
+      renderCartUI();
+    });
+    document.getElementById('btn-floating-cart').addEventListener('click', () => {
+      state.cartOpen = true;
+      renderCartUI();
+    });
+    document.getElementById('btn-close-cart').addEventListener('click', () => {
+      state.cartOpen = false;
+      renderCartUI();
+    });
+    document.getElementById('cart-backdrop').addEventListener('click', () => {
+      state.cartOpen = false;
+      renderCartUI();
+    });
+    document.getElementById('tab-cart-edit').addEventListener('click', () => {
+      state.cartTab = 'edit';
+      renderCartUI();
+    });
+    document.getElementById('tab-cart-screenshot').addEventListener('click', () => {
+      state.cartTab = 'screenshot';
+      renderCartUI();
+    });
+    document.getElementById('btn-close-screenshot').addEventListener('click', () => {
+      state.screenshotFullscreen = false;
+      renderScreenshotFullscreen();
+      renderCartUI();
+    });
+    document.getElementById('btn-copy-cart').addEventListener('click', () => {
+      if (state.cart.length === 0) {
+        showToast('點餐籃目前是空的喔！');
+        return;
+      }
+      copyText(formatGroupedCartText());
+    });
+    document.getElementById('btn-clear-cart').addEventListener('click', () => {
+      if (state.cart.length === 0) return;
+      state.cart = [];
+      saveCart();
+      renderCartUI();
+      showToast('🗑️ 已清空點餐籃');
+    });
+
+    // Update modal listeners
+    document.getElementById('btn-close-update').addEventListener('click', () => {
+      state.updateModalOpen = false;
+      renderUpdateModal();
+    });
+    document.getElementById('update-backdrop').addEventListener('click', () => {
+      state.updateModalOpen = false;
+      renderUpdateModal();
+    });
+    document.getElementById('btn-reset-prices').addEventListener('click', () => {
+      state.priceOverrides = {};
+      saveOverridesAndMeta();
+      renderAll();
+      showToast('🔄 已恢復 2026 預設參考價');
+    });
+    document.getElementById('btn-export-prices').addEventListener('click', () => {
+      const payload = JSON.stringify({
+        version: DATA_VERSION_LABEL,
+        exportedAt: getTodayDateStr(),
+        priceOverrides: state.priceOverrides,
+      }, null, 2);
+      const blob = new Blob([payload], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `mcd_prices_${getTodayDateStr()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('📥 已下載價目設定 JSON');
+    });
+    document.getElementById('input-import-prices').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (data && data.priceOverrides && typeof data.priceOverrides === 'object') {
+            state.priceOverrides = data.priceOverrides;
+            saveOverridesAndMeta();
+            renderAll();
+            showToast('✅ 已成功匯入更新後的價目設定！');
+          } else {
+            showToast('⚠️ JSON 格式不符，請使用本工具匯出的格式');
+          }
+        } catch (err) {
+          showToast('⚠️ 無法解析此 JSON 檔案');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // Initial render
+    renderAll();
+  </script>
+</body>
+</html>
