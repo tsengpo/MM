@@ -216,11 +216,13 @@
     // =========================================================================
     // 1. Grounded 2026 Taiwan McDonald's Menu Dataset (Default)
     // =========================================================================
-    const DATA_VERSION_LABEL = '2026/11 台灣門市參考價';
+    const DATA_VERSION_LABEL = '2026/12 台灣門市參考價';
 
     const CAMPAIGNS = [
       { id: 'avo_mcmuffin', name: '酪梨醬滿福系列（早餐限定）', start: '2026-11-04', end: '2026-12-15' },
       { id: 'truffle_black', name: '松露黑堡與黑系列甜點（正餐限定）', start: '2026-10-21', end: '2026-11-24' },
+      { id: 'big_arch', name: 'Big Arch 霸牛堡（正餐限定）', start: '2026-11-25', end: '2027-01-19' },
+      { id: 'blueberry_pie', name: '藍莓卡士達雙餡派（限定）', start: '2026-11-25', end: '2026-12-29' },
     ];
 
     const DEFAULT_BREAKFAST_MAINS = [
@@ -255,6 +257,8 @@
     ];
 
     const DEFAULT_REGULAR_MAINS = [
+      // 期間限定回歸：Big Arch 霸牛堡 (2026/11/25–2027/1/19，單點 $169、經典套餐 $239)
+      { id: 'r_big_arch', name: 'Big Arch 霸牛堡', price: 169, cat: '期間限定', icon: '🍔', badge: '限定回歸', popular: true, campaignId: 'big_arch' },
       // 經典牛肉
       { id: 'r_bigmac', name: '大麥克', price: 78, cat: '經典牛肉', icon: '🍔', popular: true },
       { id: 'r_dbl_cheese', name: '雙層牛肉吉事堡', price: 72, cat: '經典牛肉', icon: '🍔', popular: true },
@@ -349,6 +353,7 @@
       { id: 'x_cone', name: '蛋捲冰淇淋', price: 18, icon: '🍦' },
       { id: 'x_choco_pie', name: '巧克力三角派（限定）', price: 50, icon: '🍫', campaignId: 'truffle_black' },
       { id: 'x_bf_flurry', name: '黑森林冰炫風（限定）', price: 69, icon: '🍒', campaignId: 'truffle_black' },
+      { id: 'x_blueberry_pie', name: '藍莓卡士達雙餡派（限定）', price: 50, icon: '🫐', campaignId: 'blueberry_pie' },
     ];
 
     // =========================================================================
