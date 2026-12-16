@@ -230,6 +230,7 @@
       { id: 'truffle_black', name: '松露黑堡與黑系列甜點（正餐限定）', start: '2026-10-21', end: '2026-11-24' },
       { id: 'big_arch', name: 'Big Arch 霸牛堡（正餐限定）', start: '2026-11-25', end: '2027-01-19' },
       { id: 'blueberry_pie', name: '藍莓卡士達雙餡派（限定）', start: '2026-11-25', end: '2026-12-29' },
+      { id: 'mentaiko_salmon', name: '明太子鮭魚系列與五七地瓜球（正餐限定）', start: '2026-12-16', end: '2027-01-19' },
     ];
 
     const DEFAULT_BREAKFAST_MAINS = [
@@ -264,6 +265,10 @@
     ];
 
     const DEFAULT_REGULAR_MAINS = [
+      // 期間限定：明太子鮭魚系列 (2026/12/16–2027/1/19，單點 $149、經典套餐 $219)
+      { id: 'r_mentaiko_angus', name: '明太子鮭魚安格斯牛肉堡', price: 149, cat: '期間限定', icon: '🐟', badge: '12/16上市', popular: true, campaignId: 'mentaiko_salmon' },
+      { id: 'r_mentaiko_double', name: '明太子雙鮭堡', price: 149, cat: '期間限定', icon: '🐟', badge: '12/16上市', popular: true, campaignId: 'mentaiko_salmon' },
+      { id: 'r_mentaiko_spicy', name: '明太子鮭魚辣鷄堡', price: 149, cat: '期間限定', icon: '🌶️', badge: '新品', popular: true, campaignId: 'mentaiko_salmon' },
       // 期間限定回歸：Big Arch 霸牛堡 (2026/11/25–2027/1/19，單點 $169、經典套餐 $239)
       { id: 'r_big_arch', name: 'Big Arch 霸牛堡', price: 169, cat: '期間限定', icon: '🍔', badge: '限定回歸', popular: true, campaignId: 'big_arch' },
       // 經典牛肉
@@ -361,6 +366,8 @@
       { id: 'x_choco_pie', name: '巧克力三角派（限定）', price: 50, icon: '🍫', campaignId: 'truffle_black' },
       { id: 'x_bf_flurry', name: '黑森林冰炫風（限定）', price: 69, icon: '🍒', campaignId: 'truffle_black' },
       { id: 'x_blueberry_pie', name: '藍莓卡士達雙餡派（限定）', price: 50, icon: '🫐', campaignId: 'blueberry_pie' },
+      { id: 'x_sweet_potato_addon', name: '五七地瓜球（6顆・套餐加購）', price: 50, icon: '🍠', campaignId: 'mentaiko_salmon' },
+      { id: 'x_sweet_potato_single', name: '五七地瓜球（6顆・單點）', price: 59, icon: '🍠', campaignId: 'mentaiko_salmon' },
     ];
 
     // =========================================================================
